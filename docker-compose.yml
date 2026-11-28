@@ -1,0 +1,32 @@
+# Prod services for pg-query (natural-language Postgres SELECT queries over INFORMATION_SCHEMA).
+# Started by: ./start.sh prod pg-query
+# Internal only (no ports). nginx's app vhost routes /api/mcp/pg-query to this container.
+# The agent calls the local LLM from models.json to turn a request into a read-only SELECT,
+# then runs it against the user's database (connection string stored via a secure form).
+name: private-ai-stack-pg-query
+
+services:
+  pg-query:
+    build:
+      context: .
+      target: runner
+    env_file:
+      - ../../.env                 # shared hostnames and CA bundle (root stack)
+      - ./env/.env.pg-query            # service settings
+    volumes:
+      - ../../models.json:/app/config/models.json:ro   # tiered model config, read at startup
+      - ../../certs:/certs:ro      # stack CA, for HTTPS calls
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reach the local LLM running on the host
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks: [backend]
+
+networks:
+  backend:
+    external: true
+    name: private-ai-stack_backend   # root stack network; start the root stack first

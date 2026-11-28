@@ -1,0 +1,16 @@
+# Dev overrides for pg-query. Started by: ./start.sh dev pg-query
+# Hot reload (tsx watch) with the source bind-mounted.
+services:
+  pg-query:
+    build:
+      target: dev
+    env_file:
+      - ../../.env
+      - ./env/.env.pg-query
+    command: ["npm", "run", "dev"]
+    volumes:
+      - ./:/app
+      - pg_query_node_modules:/app/node_modules
+
+volumes:
+  pg_query_node_modules:
